@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSAT Manager | Demo WL</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+      :root { 
+        --sidebar-bg: #1e1e2d; 
+        --sidebar-text: #9899ac; 
+        --bg-color: #f5f8fa; 
+        --card-bg: #ffffff; 
+        --text-dark: #3f4254; 
+        --text-muted: #b5b5c3; 
+        --success: #1bc5bd; 
+        --warning: #ffa800; 
+        --danger: #f64e60; 
+        --primary: #6993ff; 
+        --purple: #8950fc; 
+      }
+      
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); height: 100vh; overflow: hidden; }
+
+      /* --- TELA DE LOGIN --- */
+      #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1e1e2d; display: flex; justify-content: center; align-items: center; z-index: 10000; }
+      .login-card { background: white; width: 350px; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; }
+      .login-title { font-size: 24px; font-weight: 700; color: var(--text-dark); margin-bottom: 5px; }
+      .login-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 25px; }
+      .input-group { margin-bottom: 15px; text-align: left; }
+      .input-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-dark); margin-bottom: 5px; }
+      .login-input { width: 100%; padding: 12px; border: 1px solid #e4e6ef; border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s; }
+      .login-input:focus { border-color: var(--primary); }
+      .btn-login { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; margin-top: 10px; transition: 0.2s; }
+      .btn-login:hover { background: #4b7bec; }
+      .btn-login:disabled { background: #a0b1cc; cursor: not-allowed; }
+      .error-msg { color: var(--danger); font-size: 12px; margin-top: 10px; display: none; }
+      .demo-hint { font-size: 11px; color: #8950fc; background: #eee5ff; padding: 5px; border-radius: 5px; margin-top: 15px; font-weight: 600;}
+
+      /* --- LAYOUT PRINCIPAL --- */
+      #app-content { display: none; width: 100%; height: 100%; }
+      .app-flex { display: flex; width: 100%; height: 100%; }
+
+      /* SIDEBAR */
+      .sidebar { width: 250px; background-color: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; flex-shrink: 0; transition: all 0.3s; }
+      .brand { padding: 20px 25px; font-size: 18px; font-weight: 700; color: white; display: flex; align-items: center; gap: 10px; }
+      .menu { list-style: none; padding: 0; margin-top: 10px; flex-grow: 1; } 
+      .menu li { padding: 12px 25px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: 0.2s; border-left: 3px solid transparent; font-size: 14px; }
+      .menu li:hover, .menu li.active { background-color: #1b1b28; color: white; border-left-color: var(--primary); }
+      .logout-section { padding: 20px; border-top: 1px solid #2d2d3f; }
+      .btn-logout { width: 100%; background: transparent; color: #f64e60; border: 1px solid #f64e60; padding: 8px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; display:flex; align-items:center; justify-content:center; gap:8px; font-size: 13px;}
+      .btn-logout:hover { background: #f64e60; color: white; }
+
+      /* MAIN AREA */
+      .main { flex-grow: 1; overflow-y: auto; padding: 20px; position: relative; }
+      .tab-view { display: none; animation: fadeIn 0.3s; }
+      .tab-view.active { display: block; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+      /* TOP BAR & FILTERS */
+      .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+      .page-title h2 { margin: 0; font-size: 18px; color: var(--text-dark); }
+      .page-title span { color: var(--text-muted); font-size: 11px; }
+      
+      .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+      .filter-item { display:flex; flex-direction:column; gap:2px; }
+      .filter-label { font-size:10px; font-weight:600; color:#b5b5c3; text-transform:uppercase; }
+      .filter-box select, .filter-box input { padding: 6px 10px; border-radius: 6px; border: 1px solid #e4e6ef; background: white; color: var(--text-dark); font-weight: 600; outline: none; cursor: pointer; min-width: 130px; height: 34px; font-family: 'Inter', sans-serif; font-size: 12px; }
+      .btn-clear { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid #e4e6ef; background: white; color: var(--primary); font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 11px; display: flex; align-items: center; gap: 5px; }
+      .btn-clear:hover { background: #f0f3ff; border-color: var(--primary); }
+
+      /* CARDS */
+      .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .card { background: var(--card-bg); border-radius: 10px; padding: 18px; box-shadow: 0 0 20px 0 rgba(76, 87, 125, 0.02); border: 1px solid #eff2f5; margin-bottom: 15px; display: flex; flex-direction: column; }
+      .kpi-title { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 5px; }
+      .kpi-value { font-size: 24px; font-weight: 700; color: var(--text-dark); }
+      .kpi-sub { font-size: 11px; margin-top: 4px; font-weight: 500; min-height: 16px; } 
+      .icon-box { float: right; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+      
+      /* CHART & TABLES */
+      .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; margin-bottom: 20px; }
+      .chart-container { position: relative; height: 200px; width: 100%; } 
+      .card-header { font-size: 14px; font-weight: 600; color: var(--text-dark); margin-bottom: 10px; }
+      .table-container { overflow-y: auto; overflow-x: auto; max-height: 400px; border-radius: 8px; border: 1px solid #eff2f5; }
+      table { width: 100%; border-collapse: collapse; min-width: 650px; }
+      th { position: sticky; top: 0; background: #fff; z-index: 10; text-align: left; color: var(--text-muted); font-size: 10px; font-weight: 600; text-transform: uppercase; padding: 12px 10px; border-bottom: 2px solid #eff2f5; }
+      td { padding: 10px 10px; color: var(--text-dark); font-size: 12px; font-weight: 500; border-bottom: 1px solid #eff2f5; vertical-align: top; }
+      
+      .badge { padding: 3px 6px; border-radius: 5px; font-size: 9px; font-weight: 700; display: inline-block; }
+      .badge-success { background: #e8fff3; color: var(--success); }
+      .badge-info { background: #e1f0ff; color: var(--primary); }
+      .badge-warning { background: #fff4de; color: var(--warning); }
+      .badge-dark { background: #1e1e2d; color: white; }
+      .stars { color: #ffc107; font-size: 10px; letter-spacing: 1px; display:block; margin-bottom:4px;}
+      .comment-text { font-style: italic; color: #7e8299; font-size: 11px; white-space: pre-wrap; word-break: break-word; max-width: 350px; line-height: 1.3; }
+
+      #loader { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.9); display:none; justify-content:center; align-items:center; z-index:999; flex-direction:column; gap:10px; }
+
+      /* --- ESTILOS DO ROBÔ IA --- */
+      #ai-trigger { position: fixed; bottom: 30px; right: 30px; width: 65px; height: 65px; background: white; border: 2px solid #6993ff; border-radius: 50%; box-shadow: 0 8px 25px rgba(105, 147, 255, 0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 9999; transition: transform 0.3s; animation: float 3s ease-in-out infinite; overflow:hidden; }
+      #ai-trigger:hover { transform: scale(1.1); }
+      
+      @keyframes float { 0% {transform: translateY(0px);} 50% {transform: translateY(-8px);} 100% {transform: translateY(0px);} }
+
+      #ai-window { position: fixed; bottom: 100px; right: 30px; width: 320px; height: 420px; background: white; border-radius: 16px; box-shadow: 0 5px 40px rgba(0,0,0,0.25); display: none; flex-direction: column; overflow: hidden; z-index: 9999; font-family: 'Inter', sans-serif; border: 1px solid #eff2f5; }
+      .ai-header { background: linear-gradient(135deg, #6993ff, #8950fc); padding: 15px; color: white; display:flex; align-items:center; justify-content:space-between; }
+      .ai-title { font-weight: 700; font-size: 14px; display:flex; align-items:center; gap:8px;}
+      .ai-actions { display: flex; gap: 15px; align-items: center; }
+      .ai-actions i { cursor: pointer; opacity: 0.8; transition: 0.2s; }
+      .ai-actions i:hover { opacity: 1; transform: scale(1.1); }
+
+      .ai-messages { flex-grow: 1; padding: 15px; overflow-y: auto; background: #f9f9fc; display: flex; flex-direction: column; gap: 10px; }
+      
+      .msg { padding: 10px 14px; border-radius: 12px; font-size: 12px; max-width: 85%; line-height: 1.4; }
+      .msg-bot { background: white; border: 1px solid #eff2f5; align-self: flex-start; color: #3f4254; border-bottom-left-radius: 2px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+      .msg-user { background: #6993ff; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+
+      .ai-input-area { padding: 12px; border-top: 1px solid #eff2f5; background: white; display: flex; gap: 8px; }
+      .ai-input { flex-grow: 1; border: 1px solid #e4e6ef; border-radius: 20px; padding: 10px 15px; outline: none; font-size: 12px; }
+      .ai-send { background: var(--primary); color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+      .ai-send:hover { background: #4b7bec; }
+      
+      .suggestions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+      .chip { background: #e1f0ff; color: #6993ff; padding: 5px 10px; border-radius: 12px; font-size: 11px; cursor: pointer; font-weight: 600; border: 1px solid transparent; transition:0.2s;}
+      .chip:hover { border-color: #6993ff; background: white; }
+
+      @media (max-width: 900px) {
+        .app-flex { flex-direction: column; }
+        .sidebar { width: 100%; height: auto; flex-direction: row; padding: 0 15px; }
+        .menu-text { display: none; }
+        .logout-section { display: none; }
+        .charts-row { grid-template-columns: 1fr; }
+        #ai-window { width: 90%; right: 5%; bottom: 90px; height: 50vh; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <div id="login-screen">
+      <div class="login-card">
+        <div style="font-size:30px; color:var(--primary); margin-bottom:10px;"><i class="fas fa-chart-pie"></i></div>
+        <div class="login-title">CSAT Manager</div>
+        <div class="login-sub">Ambiente de Demonstração (WL)</div>
+        <div class="input-group"><label class="input-label">Usuário</label><input type="text" id="userInput" class="login-input" value="admin"></div>
+        <div class="input-group"><label class="input-label">Senha</label><input type="password" id="passInput" class="login-input" value="admin"></div>
+        <button class="btn-login" onclick="attemptLogin()">Acessar Painel</button>
+        <div id="loginError" class="error-msg">Dados incorretos.</div>
+        <div class="demo-hint">Dica: Use admin / admin</div>
+      </div>
+    </div>
+
+    <div id="loader">
+      <div style="text-align:center; color: var(--primary);"><i class="fas fa-circle-notch fa-spin fa-2x"></i><p>Gerando dados fictícios...</p></div>
+    </div>
+
+    <div id="ai-trigger" onclick="toggleAI()">
+      <svg viewBox="0 0 100 100" width="55" height="55">
+        <rect x="15" y="25" width="70" height="50" rx="15" fill="#1e1e2d" />
+        <rect x="25" y="35" width="50" height="20" rx="5" fill="#f5f8fa" />
+        <circle cx="38" cy="45" r="5" fill="#6993ff" />
+        <circle cx="62" cy="45" r="5" fill="#6993ff" />
+        <path d="M35,62 Q50,72 65,62" fill="none" stroke="#6993ff" stroke-width="4" stroke-linecap="round" />
+        <line x1="50" y1="25" x2="50" y2="10" stroke="#9899ac" stroke-width="4" stroke-linecap="round" />
+        <circle cx="50" cy="8" r="6" fill="#f64e60" />
+      </svg>
+    </div>
+
+    <div id="ai-window">
+      <div class="ai-header">
+        <div class="ai-title">
+          <i class="fas fa-robot"></i> Assistente IA
+        </div>
+        <div class="ai-actions">
+            <i class="fas fa-eraser" onclick="resetAI()" title="Reiniciar conversa"></i>
+            <i class="fas fa-times" onclick="toggleAI()" title="Fechar"></i>
+        </div>
+      </div>
+      <div class="ai-messages" id="chatMsgBox"></div>
+      <div class="ai-input-area">
+        <input type="text" id="aiInput" class="ai-input" placeholder="Pergunte sobre os dados..." onkeypress="if(event.key==='Enter') sendAI()">
+        <button class="ai-send" onclick="sendAI()"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+
+    <div id="app-content">
+      <div class="app-flex">
+        <div class="sidebar">
+          <div class="brand"><i class="fas fa-chart-pie"></i> <span class="menu-text" style="margin-left:8px;">CSAT MGR</span></div>
+          <ul class="menu">
+            <li class="active" onclick="switchTab('home', this)"><i class="fas fa-home"></i> <span class="menu-text">Visão Geral</span></li>
+            <li onclick="switchTab('agents', this)"><i class="fas fa-users"></i> <span class="menu-text">Atendentes</span></li>
+            <li onclick="switchTab('settings', this)"><i class="fas fa-cog"></i> <span class="menu-text">Configurações</span></li>
+          </ul>
+          <div class="logout-section">
+            <button class="btn-logout" onclick="performLogout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+          </div>
+        </div>
+
+        <div class="main">
+          
+          <div id="view-home" class="tab-view active">
+            <div class="top-bar">
+              <div class="page-title"><h2>Visão Geral</h2><span>Monitoramento de Qualidade (White-Label)</span></div>
+              <div class="filter-group">
+                <div class="filter-item">
+                  <span class="filter-label">De:</span>
+                  <div class="filter-box"><input type="date" id="dateStart" onchange="updateDashboard()"></div>
+                </div>
+                <div class="filter-item">
+                  <span class="filter-label">Até:</span>
+                  <div class="filter-box"><input type="date" id="dateEnd" onchange="updateDashboard()"></div>
+                </div>
+                <div class="filter-item">
+                  <span class="filter-label" style="color:transparent">.</span>
+                  <button class="btn-clear" onclick="filterAllTime()" title="Ver todo histórico"><i class="fas fa-history"></i> Limpar</button>
+                </div>
+                <div class="filter-item">
+                  <span class="filter-label">Métrica:</span>
+                  <div class="filter-box">
+                    <select id="metricFilter" onchange="updateDashboard()">
+                      <option value="mean">📈 Média</option>
+                      <option value="median">📊 Mediana</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <span class="filter-label">Atendente:</span>
+                  <div class="filter-box">
+                    <select id="agentSelect" onchange="updateDashboard()"><option value="all">👤 Todos</option></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-row">
+              <div class="card">
+                <div class="icon-box" style="background:#e8fff3; color:var(--success);"><i class="fas fa-smile"></i></div>
+                <div class="kpi-title" id="kpiTitleCsat">CSAT</div>
+                <div class="kpi-value" id="kpiCsat">-</div>
+                <div class="kpi-sub" style="color:var(--success);">Pontuação Geral</div>
+              </div>
+              <div class="card">
+                <div class="icon-box" style="background:#eee5ff; color:var(--purple);"><i class="fas fa-heart"></i></div>
+                <div class="kpi-title">NPS Score</div>
+                <div class="kpi-value" id="kpiNps">-</div>
+                <div class="kpi-sub" id="npsZone"></div>
+              </div>
+              <div class="card">
+                <div class="icon-box" style="background:#fff4de; color:var(--warning);"><i class="fas fa-comment-dots"></i></div>
+                <div class="kpi-title">Total Feedbacks</div>
+                <div class="kpi-value" id="kpiTotal">-</div>
+                <div class="kpi-sub">Últimos 30 dias</div>
+              </div>
+              <div class="card">
+                <div class="icon-box" style="background:#ffe2e5; color:var(--danger);"><i class="fas fa-check-circle"></i></div>
+                <div class="kpi-title">Taxa Resolução</div>
+                <div class="kpi-value" id="kpiSolved">-</div>
+                <div class="kpi-sub">Notas 4 ou 5</div>
+              </div>
+            </div>
+
+            <div class="charts-row">
+              <div class="card">
+                <div class="card-header">Evolução Temporal</div>
+                <div class="chart-container"><canvas id="lineChart"></canvas></div>
+              </div>
+              <div class="card">
+                <div class="card-header">Distribuição de Notas</div>
+                <div class="chart-container"><canvas id="doughnutChart"></canvas></div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:0; overflow:hidden;">
+              <div class="card-header" style="padding: 15px 20px 0 20px;"> Histórico Recente (Filtro)</div>
+              <div class="table-container">
+                <table id="feedbackTable">
+                  <thead>
+                    <tr>
+                      <th width="15%">Atendente</th><th width="15%">Cliente</th><th width="10%">Nota</th>
+                      <th width="40%">Comentário</th><th width="10%">Ticket</th><th width="10%">Data</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-agents" class="tab-view">
+            <div class="top-bar"><div class="page-title"><h2>Ranking de Atendimento</h2><span>Priorizando volume e qualidade</span></div></div>
+            <div class="card">
+              <div class="table-container" style="max-height:none;">
+                <table id="rankingTable">
+                  <thead><tr><th>Atendente</th><th>Pontuação</th><th>Total Avaliações</th><th>NPS</th><th>Última Nota</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-settings" class="tab-view">
+            <div class="top-bar"><div class="page-title"><h2>Sobre o Sistema</h2></div></div>
+            <div class="card" style="align-items: center; text-align: center; padding: 40px 20px;">
+              <div style="width: 70px; height: 70px; background: #f3f6f9; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--primary); margin-bottom: 20px;">
+                <i class="fas fa-rocket"></i>
+              </div>
+              <h3 style="margin: 0; color: var(--text-dark);">Plataforma CSAT Manager</h3>
+              <p style="color: var(--text-muted); font-size: 13px; margin-top: 5px;">White-Label Edition v3.0</p>
+              
+              <div style="margin: 20px 0; border-top: 1px solid #eff2f5; width: 100%; max-width: 400px; padding-top: 20px;">
+                <p style="font-size: 13px; color: var(--text-dark);"><b>Dashboard Interativo</b></p>
+                <p style="font-size: 12px; color: #7e8299; line-height: 1.6; margin-top: 10px;">
+                  Este é um ambiente de demonstração gerando dados fictícios em tempo real no navegador para exibição de métricas como CSAT, NPS e Inteligência Artificial.
+                </p>
+                <div style="margin-top:20px;">
+                   <span class="badge badge-success" style="padding: 6px 12px;"><i class="fas fa-check-circle"></i> Demo Ativa</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let fullData = [];
+      let myLineChart = null;
+      let myDoughnutChart = null;
+
+      // === GERADOR DE DADOS FICTÍCIOS PARA DEMONSTRAÇÃO ===
+      function generateMockData() {
+        const names = ["Ana Silva", "Carlos Souza", "Beatriz Lima", "Diego Costa", "Eduardo Mendes"];
+        const companies = ["TechCorp", "Inova S.A.", "Devia Brasil", "Alvo CRM", "StartUp BR", "Mega Vendas", "Global Solutions"];
+        const commentsPos = ["Atendimento muito rápido e eficiente.", "Excelente profissional, resolveu tudo!", "Top! Recomendo a ferramenta.", "Muito educado e atencioso. Parabéns!", ""];
+        const commentsNeu = ["Demorou um pouco, mas resolveu no final.", "Poderia ser melhor, mas atendeu a expectativa.", "Ok, sem grandes problemas.", ""];
+        const commentsNeg = ["Não resolveu meu problema, o sistema continua travando.", "Péssimo atendimento.", "Deixou muito a desejar na explicação.", ""];
+        
+        const data = [];
+        const now = new Date();
+        
+        // Gera 80 registros aleatórios
+        for(let i=0; i<80; i++) {
+           let d = new Date();
+           d.setDate(now.getDate() - Math.floor(Math.random() * 30));
+           
+           // Tendência a notas altas para ficar um dashboard verde/positivo
+           let rand = Math.random();
+           let score = 5;
+           let comment = commentsPos[Math.floor(Math.random() * commentsPos.length)];
+           
+           if(rand > 0.6 && rand <= 0.8) { score = 4; comment = commentsNeu[Math.floor(Math.random() * commentsNeu.length)]; }
+           else if(rand > 0.8 && rand <= 0.9) { score = 3; comment = commentsNeu[Math.floor(Math.random() * commentsNeu.length)]; }
+           else if(rand > 0.9) { score = Math.floor(Math.random() * 2) + 1; comment = commentsNeg[Math.floor(Math.random() * commentsNeg.length)]; }
+
+           let agent = names[Math.floor(Math.random() * names.length)];
+           
+           data.push({
+              date: d.toISOString(),
+              ticket: "TK-" + (1000 + i),
+              agent: agent,
+              client: companies[Math.floor(Math.random() * companies.length)],
+              solved: score >= 4 ? "Sim" : "Não",
+              score: score,
+              comment: comment
+           });
+        }
+        return data;
+      }
+
+      // === LOGIN E SESSÃO ===
+      window.onload = function() {
+        if (localStorage.getItem('csat_session') === 'true') {
+          document.getElementById('login-screen').style.display = 'none';
+          document.getElementById('loader').style.display = 'flex';
+          setTimeout(() => { init(JSON.stringify(generateMockData())); }, 600);
+        }
+      };
+
+      function attemptLogin() {
+        const u = document.getElementById('userInput').value;
+        const p = document.getElementById('passInput').value;
+        const btn = document.querySelector('.btn-login');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+
+        // Simula tempo de rede
+        setTimeout(() => {
+            if (u === 'admin' && p === 'admin') {
+              localStorage.setItem('csat_session', 'true');
+              document.getElementById('login-screen').style.display = 'none';
+              document.getElementById('loader').style.display = 'flex';
+              
+              // Inicializa com dados falsos
+              setTimeout(() => { init(JSON.stringify(generateMockData())); }, 800);
+            } else {
+              btn.innerHTML = 'Acessar Painel'; btn.disabled = false;
+              document.getElementById('loginError').style.display = 'block';
+            }
+        }, 1000);
+      }
+
+      function performLogout() {
+        localStorage.removeItem('csat_session');
+        document.getElementById('app-content').style.display = 'none';
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'flex';
+        const btn = document.querySelector('.btn-login');
+        btn.innerHTML = 'Acessar Painel'; btn.disabled = false;
+      }
+
+      // === INICIALIZAÇÃO ===
+      function init(json) {
+        try {
+          fullData = JSON.parse(json);
+          
+          document.getElementById('dateStart').value = '';
+          document.getElementById('dateEnd').value = '';
+          
+          document.getElementById('loader').style.display = 'none';
+          document.getElementById('app-content').style.display = 'block';
+          
+          populateFilters();
+          updateDashboard(); 
+          resetAI(); 
+          
+          setTimeout(() => {
+              const w = document.getElementById('ai-window');
+              if(w.style.display !== 'flex') {
+                 w.style.display = 'flex';
+                 w.style.opacity = 0;
+                 w.style.transform = "translateY(20px)";
+                 w.style.transition = "all 0.5s ease";
+                 setTimeout(() => { w.style.opacity = 1; w.style.transform = "translateY(0)"; }, 50);
+                 document.getElementById('aiInput').focus();
+              }
+          }, 1500);
+
+        } catch (e) { alert("Erro JS ao iniciar: " + e.message); }
+      }
+
+      // === LÓGICA DO DASHBOARD ===
+      function populateFilters() {
+        const agents = [...new Set(fullData.map(d => d.agent).filter(a => a))].sort();
+        const select = document.getElementById('agentSelect');
+        select.innerHTML = '<option value="all">👤 Todos</option>'; // limpa antes
+        agents.forEach(a => {
+          let opt = document.createElement('option');
+          opt.value = a; opt.innerText = a;
+          select.appendChild(opt);
+        });
+      }
+
+      function checkDateFilter(dateStr) {
+        const start = document.getElementById('dateStart').value;
+        const end = document.getElementById('dateEnd').value;
+        if (!start && !end) return true;
+        const d = new Date(dateStr); d.setHours(0,0,0,0);
+        if (start && d < new Date(start)) return false;
+        if (end && d > new Date(end)) return false;
+        return true;
+      }
+
+      function filterAllTime() {
+        document.getElementById('dateStart').value = '';
+        document.getElementById('dateEnd').value = '';
+        updateDashboard();
+      }
+
+      function calculateMean(arr) { return arr.length === 0 ? 0 : arr.reduce((a, b) => a + b, 0) / arr.length; }
+      function calculateMedian(arr) {
+        if (arr.length === 0) return 0;
+        const sorted = arr.slice().sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      }
+
+      function updateDashboard() {
+        const selectedAgent = document.getElementById('agentSelect').value;
+        const selectedMetric = document.getElementById('metricFilter').value;
+        
+        let data = fullData.filter(d => checkDateFilter(d.date));
+        if (selectedAgent !== 'all') data = data.filter(d => d.agent === selectedAgent);
+
+        const total = data.length;
+        if (total === 0) {
+          document.getElementById('kpiCsat').innerText = "-";
+          document.getElementById('kpiTotal').innerText = "0";
+          return;
+        }
+        
+        const allScores = data.map(d => Number(d.score));
+        const mainScore = selectedMetric === 'mean' ? calculateMean(allScores) : calculateMedian(allScores);
+        document.getElementById('kpiTitleCsat').innerText = selectedMetric === 'mean' ? "CSAT (Média)" : "CSAT (Mediana)";
+        document.getElementById('kpiCsat').innerText = mainScore.toFixed(1);
+        document.getElementById('kpiTotal').innerText = total;
+
+        const promoters = data.filter(d => d.score >= 4).length;
+        const detractors = data.filter(d => d.score <= 2).length;
+        const nps = Math.round(((promoters - detractors) / total) * 100);
+        
+        document.getElementById('kpiNps').innerText = nps;
+        document.getElementById('kpiSolved').innerText = (data.filter(d => d.score >= 4).length / total * 100).toFixed(0) + "%";
+
+        const npsZone = document.getElementById('npsZone');
+        if(nps >= 75) { npsZone.innerText = "Excelência"; npsZone.style.color = "var(--success)"; }
+        else if(nps >= 50) { npsZone.innerText = "Qualidade"; npsZone.style.color = "var(--primary)"; }
+        else { npsZone.innerText = "Aperfeiçoamento"; npsZone.style.color = "var(--warning)"; }
+
+        renderCharts(data, selectedMetric);
+        renderFeedbackTable(data);
+        renderRanking(); 
+      }
+
+      function renderRanking() {
+        const selectedMetric = document.getElementById('metricFilter').value;
+        const agentStats = {};
+        fullData.forEach(d => {
+          if(!d.agent) return;
+          if(!agentStats[d.agent]) agentStats[d.agent] = { scores: [], count:0, p5:0, pLow:0, last:0 };
+          agentStats[d.agent].scores.push(Number(d.score));
+          agentStats[d.agent].count++;
+          if(d.score >= 4) agentStats[d.agent].p5++;
+          if(d.score <= 2) agentStats[d.agent].pLow++;
+          agentStats[d.agent].last = d.score;
+        });
+
+        const ranking = Object.keys(agentStats).map(name => {
+          const s = agentStats[name];
+          const scoreVal = selectedMetric === 'mean' ? calculateMean(s.scores) : calculateMedian(s.scores);
+          return { name, score: scoreVal, count: s.count, nps: Math.round(((s.p5 - s.pLow) / s.count) * 100), last: s.last };
+        });
+
+        ranking.sort((a,b) => {
+          const aReady = a.count >= 5; const bReady = b.count >= 5;
+          if (aReady && !bReady) return -1;
+          if (!aReady && bReady) return 1;
+          if (b.score !== a.score) return b.score - a.score;
+          return b.count - a.count;
+        });
+
+        const tbody = document.querySelector('#rankingTable tbody');
+        tbody.innerHTML = '';
+        ranking.forEach(r => {
+          const isLow = r.count < 5;
+          tbody.innerHTML += `<tr style="${isLow ? 'opacity:0.6' : ''}">
+            <td><b>${r.name}</b> ${isLow ? '<span style="font-size:10px; color:#aaa">(em formação)</span>' : ''}</td>
+            <td><span class="badge ${r.score >= 4.5 ? 'badge-success' : 'badge-info'}">${r.score.toFixed(1)}</span></td>
+            <td>${r.count} <span style="font-size:10px; color:#aaa">(total)</span></td>
+            <td>${r.nps}</td><td>${r.last} ★</td>
+          </tr>`;
+        });
+      }
+
+      function renderCharts(data, metricType) {
+        const counts = [0,0,0,0,0];
+        data.forEach(d => { let s = Math.round(d.score); if(s>=1 && s<=5) counts[s-1]++; });
+        if(myDoughnutChart) myDoughnutChart.destroy();
+        myDoughnutChart = new Chart(document.getElementById('doughnutChart'), {
+          type: 'doughnut',
+          data: { labels: ['1★','2★','3★','4★','5★'], datasets: [{ data: counts, backgroundColor: ['#f64e60','#f64e60','#ffa800','#6993ff','#1bc5bd'], borderWidth:0 }] },
+          options: { responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{legend:{position:'bottom', labels:{font:{size:10}, boxWidth:10}}} }
+        });
+
+        const timeline = {};
+        // Agrupa por dia/mês
+        data.forEach(d => {
+          let dateObj = new Date(d.date);
+          let k = dateObj.getDate() + '/' + (dateObj.getMonth()+1);
+          if(!timeline[k]) timeline[k] = { scores: [], timestamp: dateObj.getTime() };
+          timeline[k].scores.push(Number(d.score));
+        });
+        
+        // Ordena cronologicamente
+        const sortedKeys = Object.keys(timeline).sort((a,b) => timeline[a].timestamp - timeline[b].timestamp);
+        
+        if(myLineChart) myLineChart.destroy();
+        myLineChart = new Chart(document.getElementById('lineChart'), {
+          type: 'line',
+          data: { 
+              labels: sortedKeys, 
+              datasets: [{ 
+                  data: sortedKeys.map(k => metricType === 'mean' ? calculateMean(timeline[k].scores) : calculateMedian(timeline[k].scores)), 
+                  borderColor: '#8950fc', fill:true, tension:0.4 
+              }] 
+          },
+          options: { responsive:true, maintainAspectRatio:false, scales:{y:{min:1, max:5, ticks:{font:{size:10}}}}, plugins:{legend:{display:false}} }
+        });
+      }
+
+      function renderFeedbackTable(data) {
+        const tbody = document.querySelector('#feedbackTable tbody');
+        tbody.innerHTML = '';
+        data.sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 50).forEach(row => {
+          let stars = ''; for(let i=0; i<5; i++) stars += i < row.score ? '<i class="fas fa-star"></i>' : '<i class="far fa-star" style="color:#ddd"></i>';
+          let ticketHtml = row.ticket ? `<span class="badge badge-dark">${row.ticket}</span>` : '-';
+          
+          tbody.innerHTML += `<tr>
+            <td><b>${row.agent}</b></td><td>${row.client || '-'}</td>
+            <td><div class="stars">${stars}</div></td>
+            <td><div class="comment-text">${row.comment || '-'}</div></td>
+            <td>${ticketHtml}</td>
+            <td>${new Date(row.date).toLocaleDateString('pt-BR')}</td>
+          </tr>`;
+        });
+      }
+
+      function switchTab(viewId, btn) {
+        document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        document.querySelectorAll('.menu li').forEach(l => l.classList.remove('active'));
+        btn.classList.add('active');
+      }
+
+      // === LÓGICA DO ROBÔ IA ===
+      function toggleAI() {
+        const w = document.getElementById('ai-window');
+        w.style.display = (w.style.display === 'flex') ? 'none' : 'flex';
+        if(w.style.display === 'flex') document.getElementById('aiInput').focus();
+      }
+
+      function resetAI() {
+        const box = document.getElementById('chatMsgBox');
+        box.innerHTML = `
+          <div class="msg msg-bot">
+            Olá! Sou o assistente IA da plataforma. 👋<br>Como posso analisar os dados para você?
+            <div class="suggestions">
+              <span class="chip" onclick="askAI('Quem é o melhor atendente?')">🏆 Melhor Atendente</span>
+              <span class="chip" onclick="askAI('Resumo de hoje')">📅 Hoje</span>
+              <span class="chip" onclick="askAI('Qual o NPS?')">📈 Analisar NPS</span>
+              <span class="chip" onclick="askAI('Qual a média geral?')">📊 Média Geral</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function askAI(text) {
+        document.getElementById('aiInput').value = text;
+        sendAI();
+      }
+
+      function sendAI() {
+        const input = document.getElementById('aiInput');
+        const text = input.value.trim();
+        if(!text) return;
+        
+        addMsg(text, 'user');
+        input.value = '';
+
+        const thinkingId = addMsg('<i class="fas fa-circle-notch fa-spin"></i> Processando dados...', 'bot');
+
+        setTimeout(() => {
+          const response = processIntent(text);
+          document.getElementById(thinkingId).innerHTML = response;
+        }, 800);
+      }
+
+      function addMsg(html, type) {
+        const box = document.getElementById('chatMsgBox');
+        const id = 'msg-' + Math.random().toString(36).substr(2,9);
+        const div = document.createElement('div');
+        div.className = 'msg msg-' + type;
+        div.id = id;
+        div.innerHTML = html;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        return id;
+      }
+
+      function processIntent(question) {
+        const q = question.toLowerCase();
+        if(!fullData || fullData.length === 0) return "Ainda não carreguei os dados.";
+
+        if(q.includes('mediana')) {
+          const allScores = fullData.map(d => Number(d.score));
+          const median = calculateMedian(allScores).toFixed(2);
+          return `📊 A <b>Mediana Geral</b> de todas as avaliações é <b>${median}</b>.`;
+        }
+        else if(q.includes('média') || q.includes('media')) {
+          const allScores = fullData.map(d => Number(d.score));
+          const mean = calculateMean(allScores).toFixed(2);
+          return `📈 A <b>Média Geral</b> de todas as avaliações é <b>${mean}</b>.`;
+        }
+        else if(q.includes('melhor') || q.includes('top') || q.includes('ranking')) {
+          const ranking = getRankingListAI();
+          if(ranking.length === 0) return "Sem dados suficientes.";
+          const best = ranking[0];
+          return `🏆 <b>${best.name}</b> é o destaque! Média <b>${best.score.toFixed(1)}</b> em ${best.count} avaliações.`;
+        }
+        else if(q.includes('pior') || q.includes('baixo') || q.includes('atenção')) {
+          const ranking = getRankingListAI().filter(r => r.count >= 3).sort((a,b) => a.score - b.score);
+          if(ranking.length === 0) return "Todos estão bem ou há poucos dados.";
+          const worst = ranking[0];
+          return `⚠️ Atenção com <b>${worst.name}</b>. Média atual: <b>${worst.score.toFixed(1)}</b>.`;
+        }
+        else if(q.includes('hoje') || q.includes('dia')) {
+          const today = new Date().toLocaleDateString('pt-BR');
+          const todayData = fullData.filter(d => new Date(d.date).toLocaleDateString('pt-BR') === today);
+          if(todayData.length === 0) return "Hoje ("+today+") ainda não tivemos feedbacks.";
+          const avg = calculateMean(todayData.map(d=>Number(d.score))).toFixed(1);
+          return `📅 <b>Resumo de Hoje (${today}):</b><br>Recebemos <b>${todayData.length}</b> feedbacks.<br>Média do dia: <b>${avg}</b>.`;
+        }
+        else if(q.includes('nps')) {
+          const total = fullData.length;
+          const p = fullData.filter(d => d.score >= 4).length;
+          const d = fullData.filter(d => d.score <= 2).length;
+          const nps = Math.round(((p - d) / total) * 100);
+          return `📊 O NPS Geral acumulado (Mock) é <b>${nps}</b>.`;
+        }
+        else {
+          const found = fullData.filter(d => d.comment && d.comment.toLowerCase().includes(q));
+          if(found.length > 0) {
+            const avgFound = calculateMean(found.map(f=>Number(f.score))).toFixed(1);
+            return `🔍 Encontrei <b>${found.length}</b> comentários sobre "${question}".<br>A média dessas avaliações é <b>${avgFound}</b>.`;
+          }
+          return "Desculpe, não entendi. Tente perguntar sobre 'Melhor', 'Média', 'NPS' ou pesquise uma palavra.";
+        }
+      }
+
+      function getRankingListAI() {
+        const agentStats = {};
+        fullData.forEach(d => {
+          if(!d.agent) return;
+          if(!agentStats[d.agent]) agentStats[d.agent] = { scores: [], count:0 };
+          agentStats[d.agent].scores.push(Number(d.score));
+          agentStats[d.agent].count++;
+        });
+        return Object.keys(agentStats).map(name => {
+          const s = agentStats[name];
+          return { name, score: calculateMean(s.scores), count: s.count };
+        }).sort((a,b) => b.score - a.score);
+      }
+    </script>
+  </body>
+</html>
